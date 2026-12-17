@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06621f">
+  <meta name="description" content="Create, save and print student report cards offline.">
+  <title>UUCC Report Card Maker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark">U</span><div><strong>UUCC</strong><small>REPORT CARD MAKER</small></div></div>
+    <button class="icon-button" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+  </header>
+
+  <main class="app-main">
+    <section id="homeScreen" class="screen active">
+      <div class="page-heading">
+        <div><p class="eyebrow">YOUR SCHOOL WORKSPACE</p><h1>Saved results</h1><p class="muted">Find and manage report cards.</p></div>
+        <button class="primary-button new-result" id="newResultBtn">＋ New Result</button>
+      </div>
+      <div class="filters panel">
+        <label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="Search student name…"></label>
+        <div class="filter-row">
+          <select id="classFilter" aria-label="Filter by class"><option value="">All classes</option></select>
+          <select id="termFilter" aria-label="Filter by term"><option value="">All terms</option><option>1st Term</option><option>2nd Term</option><option>3rd Term</option></select>
+          <select id="sortFilter" aria-label="Sort results"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="percentage">Highest score</option></select>
+        </div>
+      </div>
+      <div class="section-line"><h2>Report cards <span id="resultCount" class="count-badge">0</span></h2><button class="text-button" id="classViewBtn">Class view ↗</button></div>
+      <div id="savedResults" class="saved-list"></div>
+      <div class="data-note">🔒 Your data is stored in this browser only. Export a backup to move it to another device.</div>
+      <div class="backup-actions"><button class="secondary-button" id="exportBackupBtn">Export backup</button><button class="secondary-button" id="importBackupBtn">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+    </section>
+
+    <section id="editorScreen" class="screen">
+      <div class="page-heading compact-heading"><div><p class="eyebrow" id="editorEyebrow">NEW REPORT CARD</p><h1 id="editorTitle">Student details</h1></div><button class="text-button" id="backHomeBtn">← Back</button></div>
+      <div class="editor-layout">
+        <form id="resultForm" class="form-column" autocomplete="off">
+          <div class="panel form-panel">
+            <div class="panel-title"><span class="step">01</span><div><h2>School & student</h2><p>Enter the details shown at the top of the card.</p></div></div>
+            <label class="field">School name<input id="schoolName" type="text" maxlength="90" required></label>
+            <div class="two-fields">
+              <label class="field">Student name<input id="studentName" type="text" maxlength="100" placeholder="Full name" required></label>
+              <label class="field">Class<input id="studentClass" type="text" maxlength="30" placeholder="e.g. JSS1" required></label>
+            </div>
+            <div class="two-fields">
+              <label class="field">Term<select id="term"><option>1st Term</option><option>2nd Term</option><option>3rd Term</option></select></label>
+              <label class="field">Resumption date<input id="resumptionDate" type="date"></label>
+            </div>
+          </div>
+
+          <div class="panel form-panel">
+            <div class="panel-title"><span class="step">02</span><div><h2>Subjects & scores</h2><p>Test is out of 40 and exam is out of 60 by default.</p></div></div>
+            <div class="quick-add-heading"><strong>Quick add subjects</strong><span>Tap to add</span></div>
+            <div id="subjectChips" class="subject-chips"></div>
+            <div class="subject-table-wrap">
+              <div class="subject-table-head"><span>Subject</span><span>Test / 40</span><span>Exam / 60</span><span></span></div>
+              <div id="subjectRows"></div>
+            </div>
+            <button type="button" class="add-subject-button" id="addSubjectBtn">＋ Add subject</button>
+            <p id="scoreError" class="error-message" role="alert"></p>
+          </div>
+
+          <div class="panel form-panel">
+            <div class="panel-title"><span class="step">03</span><div><h2>Comments <span class="optional">OPTIONAL</span></h2><p>Only comments with text will appear on the report card.</p></div></div>
+            <label class="field">Teacher’s comment<textarea id="teacherComment" rows="2" maxlength="240" placeholder="Teacher's observation…"></textarea></label>
+            <label class="field">Principal’s comment<textarea id="principalComment" rows="2" maxlength="240" placeholder="Principal's observation…"></textarea></label>
+          </div>
+          <div class="desktop-actions"><button type="button" class="secondary-button" id="previewBtn">Preview report card</button><button type="submit" class="primary-button">Save result</button></div>
+        </form>
+        <aside class="preview-column">
+          <div class="preview-sticky"><div class="preview-label"><span>LIVE PREVIEW</span><span class="live-dot">● LIVE</span></div><div id="liveCardMount"></div><p class="preview-hint">Your report card updates as you enter scores.</p></div>
+        </aside>
+      </div>
+      <div class="sticky-actions" id="editorStickyActions"><button type="button" class="secondary-button" id="mobilePreviewBtn">Preview</button><button type="submit" form="resultForm" class="primary-button">Save result</button></div>
+    </section>
+
+    <section id="previewScreen" class="screen">
+      <div class="page-heading compact-heading"><div><p class="eyebrow">FINAL REPORT CARD</p><h1>Preview</h1></div><button class="text-button" id="previewBackBtn">← Back to editor</button></div>
+      <div class="final-preview-wrap"><div id="finalCardMount"></div></div>
+      <div class="preview-actions">
+        <button class="primary-button" id="savePreviewBtn">Save report card</button>
+        <button class="secondary-button" id="printBtn">Print / Save as PDF</button>
+        <button class="secondary-button" id="pngBtn">Download as PNG</button>
+        <button class="secondary-button" id="shareBtn">Share</button>
+      </div>
+    </section>
+
+    <section id="settingsScreen" class="screen">
+      <div class="page-heading compact-heading"><div><p class="eyebrow">CUSTOMISE YOUR SCHOOL</p><h1>Settings</h1><p class="muted">Changes apply to future calculations and report cards.</p></div><button class="text-button" id="settingsBackBtn">← Back</button></div>
+      <div class="panel settings-panel">
+        <h2>Score limits</h2>
+        <div class="two-fields"><label class="field">Maximum test score<input id="maxTestSetting" type="number" min="1" max="100" step="1"></label><label class="field">Maximum exam score<input id="maxExamSetting" type="number" min="1" max="100" step="1"></label></div>
+        <h2>Grade boundaries & remarks</h2>
+        <p class="muted small">Set the minimum total for each grade. A grade's upper limit is one point below the next grade.</p>
+        <div class="grade-settings">
+          <div class="grade-setting-row"><b class="grade-pill grade-A">A</b><label class="field">Minimum score<input id="minASetting" type="number" min="0" max="100"></label><label class="field">Remark<input id="remarkASetting" type="text"></label></div>
+          <div class="grade-setting-row"><b class="grade-pill grade-B">B</b><label class="field">Minimum score<input id="minBSetting" type="number" min="0" max="100"></label><label class="field">Remark<input id="remarkBSetting" type="text"></label></div>
+          <div class="grade-setting-row"><b class="grade-pill grade-C">C</b><label class="field">Minimum score<input id="minCSetting" type="number" min="0" max="100"></label><label class="field">Remark<input id="remarkCSetting" type="text"></label></div>
+          <div class="grade-setting-row"><b class="grade-pill grade-D">D</b><label class="field">Minimum score<input id="minDSetting" type="number" min="0" max="100"></label><label class="field">Remark<input id="remarkDSetting" type="text"></label></div>
+        </div>
+        <div class="settings-actions"><button class="primary-button" id="saveSettingsBtn">Save settings</button><button class="secondary-button" id="resetSettingsBtn">Restore defaults</button></div>
+        <p id="settingsMessage" class="success-message" role="status"></p>
+      </div>
+    </section>
+
+    <section id="classScreen" class="screen">
+      <div class="page-heading compact-heading"><div><p class="eyebrow">CLASS PERFORMANCE</p><h1>Class view</h1><p class="muted">Students ranked by percentage for the selected class and term.</p></div><button class="text-button" id="classBackBtn">← Back</button></div>
+      <div class="panel class-filter-panel"><label class="field">Class<select id="classViewFilter"></select></label><label class="field">Term<select id="classTermFilter"><option value="">All terms</option><option>1st Term</option><option>2nd Term</option><option>3rd Term</option></select></label></div>
+      <div id="classResults"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <template id="reportCardTemplate">
+    <article class="report-card">
+      <header class="report-header">
+        <svg class="cap-icon cap-left" viewBox="0 0 64 48" aria-hidden="true"><path fill="white" d="M2 14 32 1l30 13-30 13L2 14Zm9 7 21 9 21-9v13c-11 9-31 9-42 0V21Z"/><path fill="white" d="M58 16h3v18h-3z"/></svg>
+        <div class="report-school"></div><div class="report-title">REPORT CARD</div><div class="report-term"></div>
+        <svg class="cap-icon cap-right" viewBox="0 0 64 48" aria-hidden="true"><path fill="white" d="M2 14 32 1l30 13-30 13L2 14Zm9 7 21 9 21-9v13c-11 9-31 9-42 0V21Z"/><path fill="white" d="M58 16h3v18h-3z"/></svg>
+      </header>
+      <div class="report-body">
+        <div class="student-info">
+          <div class="student-name-box"><span>STUDENT NAME</span><strong class="report-student"></strong></div>
+          <div><span>CLASS</span><strong class="report-class"></strong></div>
+          <div><span>RESUMPTION DATE</span><strong class="report-date"></strong></div>
+        </div>
+        <div class="report-table-wrap"><table class="report-table"><thead><tr><th>SUBJECT</th><th>TEST</th><th>EXAM</th><th>TOTAL</th><th>GRADE</th><th>REMARK</th></tr></thead><tbody class="report-subjects"></tbody></table></div>
+        <div class="report-summary"><div><span>TOTAL SCORE</span><strong class="report-total"></strong></div><div><span>PERCENTAGE</span><strong class="report-percentage"></strong></div></div>
+        <div class="report-comments"></div>
+        <div class="grading-info"><strong>GRADING INFO</strong><div class="grading-list"></div></div>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
